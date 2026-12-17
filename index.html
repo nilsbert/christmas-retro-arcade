@@ -1,0 +1,2445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>" />
+<title>Santa's Sprint Arcade — 3D Christmas Agile Retro</title>
+<style>
+  :root {
+    --bg: #061021;
+    --panel: rgba(10, 22, 46, 0.84);
+    --panel-strong: rgba(8, 17, 36, 0.94);
+    --border: rgba(148, 163, 184, 0.25);
+    --gold: #facc15;
+    --crimson: #ef4444;
+    --emerald: #10b981;
+    --teal: #2dd4bf;
+    --sky: #38bdf8;
+    --purple: #a855f7;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 18%, #0f274a 0%, #061021 70%, #030812 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+
+  #canvas-wrap {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 1;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+  }
+
+  /* Top Utility Bar (Always Accessible) */
+  #topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    pointer-events: none;
+  }
+
+  .topbar-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .pill-btn {
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+  }
+
+  .pill-btn:hover {
+    border-color: rgba(250, 204, 21, 0.65);
+    background: rgba(15, 31, 64, 0.92);
+  }
+
+  .pill-btn:active {
+    transform: scale(0.95);
+  }
+
+  .pill-btn.gold {
+    border-color: rgba(250, 204, 21, 0.5);
+    color: #fef08a;
+  }
+
+  .lang-toggle {
+    display: inline-flex;
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+
+  .lang-opt {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .lang-opt.active {
+    background: var(--gold);
+    color: #0f172a;
+  }
+
+  /* Hub Overlay */
+  #hub-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 52px 16px 16px;
+    pointer-events: none;
+  }
+
+  .hub-inner {
+    width: 100%;
+    max-width: 880px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    pointer-events: auto;
+  }
+
+  .brand-badge {
+    background: rgba(239, 68, 68, 0.2);
+    border: 1px solid rgba(248, 113, 113, 0.5);
+    color: #fecaca;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    backdrop-filter: blur(6px);
+  }
+
+  .hub-title {
+    margin: 0;
+    font-size: clamp(24px, 4vw, 40px);
+    font-weight: 900;
+    text-align: center;
+    letter-spacing: -0.02em;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.65);
+    background: linear-gradient(135deg, #ffffff 0%, #fef08a 55%, #fca5a5 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hub-subtitle {
+    margin: 0;
+    font-size: clamp(12px, 1.7vw, 15px);
+    color: var(--muted);
+    text-align: center;
+    max-width: 620px;
+    line-height: 1.4;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+  }
+
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  .mode-card {
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 16px;
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  }
+
+  .mode-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(250, 204, 21, 0.7);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  }
+
+  .mode-card:active {
+    transform: scale(0.98);
+  }
+
+  .mode-icon {
+    font-size: 28px;
+    line-height: 1;
+  }
+
+  .mode-tag {
+    display: inline-block;
+    align-self: flex-start;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(45, 212, 191, 0.18);
+    color: #5eead4;
+    border: 1px solid rgba(45, 212, 191, 0.35);
+  }
+
+  .mode-card.retro-card .mode-tag {
+    background: rgba(250, 204, 21, 0.18);
+    color: #fde047;
+    border-color: rgba(250, 204, 21, 0.4);
+  }
+
+  .mode-card.snow-card .mode-tag {
+    background: rgba(56, 189, 248, 0.18);
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.4);
+  }
+
+  .mode-name {
+    font-size: 16px;
+    font-weight: 800;
+    margin: 0;
+  }
+
+  .mode-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+    margin: 0;
+    flex: 1;
+  }
+
+  .mode-cta {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .hub-tip {
+    font-size: 11px;
+    color: #94a3b8;
+    background: rgba(8, 17, 36, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    padding: 6px 12px;
+    border-radius: 999px;
+    text-align: center;
+  }
+
+  /* Gameplay HUD */
+  #game-hud {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 50px 14px 12px;
+    pointer-events: none;
+  }
+
+  .hud-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    background: var(--panel);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  }
+
+  .stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    color: #94a3b8;
+    letter-spacing: 0.04em;
+  }
+
+  .stat-val {
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-val.gold { color: var(--gold); }
+  .stat-val.teal { color: var(--teal); }
+  .stat-val.rose { color: #fda4af; }
+
+  .hud-hint {
+    align-self: center;
+    background: rgba(8, 17, 36, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 11px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  /* Retro Mode HUD */
+  #retro-hud {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 50px 14px 12px;
+    pointer-events: none;
+  }
+
+  .retro-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .cat-pills {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .cat-pill {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .cat-pill.active {
+    background: rgba(250, 204, 21, 0.22);
+    border-color: var(--gold);
+    color: #fef08a;
+  }
+
+  .retro-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    pointer-events: auto;
+  }
+
+  .timer-box {
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 6px 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38);
+  }
+
+  .timer-display {
+    font-size: 15px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    min-width: 46px;
+    text-align: center;
+    color: var(--gold);
+  }
+
+  .mini-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .mini-btn:hover { background: rgba(255, 255, 255, 0.16); }
+  .mini-btn.active { background: var(--emerald); border-color: var(--emerald); color: #052e16; }
+
+  .primary-btn {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    border: 1px solid rgba(254, 202, 202, 0.45);
+    color: #fff;
+    border-radius: 12px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(220, 38, 38, 0.4);
+    transition: transform 0.12s ease, filter 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .primary-btn:hover { filter: brightness(1.08); }
+  .primary-btn:active { transform: scale(0.96); }
+
+  .primary-btn.gold {
+    background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
+    color: #0f172a;
+    border-color: rgba(254, 240, 138, 0.8);
+    box-shadow: 0 6px 20px rgba(234, 179, 8, 0.35);
+  }
+
+  .secondary-btn {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .secondary-btn:hover { background: rgba(255, 255, 255, 0.18); }
+
+  /* Floating Quips */
+  #quips-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .quip {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-size: 14px;
+    font-weight: 900;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(8, 17, 36, 0.82);
+    border: 1px solid rgba(250, 204, 21, 0.55);
+    color: #fef08a;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    animation: floatUp 1.05s ease-out forwards;
+  }
+
+  .quip.bad {
+    border-color: rgba(248, 113, 113, 0.7);
+    color: #fecaca;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 0; transform: translate(-50%, -20%) scale(0.85); }
+    18% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+    100% { opacity: 0; transform: translate(-50%, -135%) scale(0.96); }
+  }
+
+  /* Red Damage Vignette */
+  #flash-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 22;
+    pointer-events: none;
+    background: radial-gradient(circle, transparent 48%, rgba(239, 68, 68, 0.55) 100%);
+    opacity: 0;
+    transition: opacity 0.16s ease;
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(3, 8, 18, 0.72);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 520px;
+    background: var(--panel-strong);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .modal-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 900;
+    color: #fff;
+  }
+
+  .close-x {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+  }
+
+  .score-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .score-cell {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+
+  .score-cell .k { font-size: 10px; color: #94a3b8; text-transform: uppercase; font-weight: 700; }
+  .score-cell .v { font-size: 18px; font-weight: 900; color: var(--gold); margin-top: 2px; }
+
+  .rank-banner {
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.18), rgba(239, 68, 68, 0.18));
+    border: 1px solid rgba(250, 204, 21, 0.4);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: center;
+    color: #fef08a;
+  }
+
+  .bonus-prompt {
+    background: rgba(45, 212, 191, 0.1);
+    border: 1px solid rgba(45, 212, 191, 0.3);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #e2e8f0;
+  }
+
+  .bonus-prompt strong {
+    display: block;
+    color: #5eead4;
+    font-size: 11px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .code-box {
+    background: #020617;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 10px;
+    padding: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: #93c5fd;
+    word-break: break-all;
+    user-select: text;
+    -webkit-user-select: text;
+    line-height: 1.45;
+  }
+
+  .modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .prompt-cat-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .prompt-text {
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.45;
+    color: #ffffff;
+    margin: 2px 0;
+  }
+
+  .prompt-tip {
+    font-size: 12px;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    padding: 8px 10px;
+    line-height: 1.4;
+  }
+
+  #fallback-error {
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: #061021;
+    color: #fff;
+    padding: 24px;
+    text-align: center;
+  }
+
+  /* Compact Miro iFrame responsiveness (e.g., 760x480 or smaller) */
+  @media (max-width: 780px), (max-height: 540px) {
+    #hub-overlay { padding: 46px 12px 10px; }
+    .hub-inner { gap: 8px; }
+    .mode-grid { gap: 8px; }
+    .mode-card { padding: 11px 10px; gap: 5px; }
+    .mode-icon { font-size: 22px; }
+    .mode-name { font-size: 14px; }
+    .mode-desc { font-size: 11px; }
+    .hub-tip { display: none; }
+    .stat-pill { padding: 4px 9px; font-size: 12px; }
+  }
+
+  @media (max-width: 600px) {
+    .mode-grid {
+      grid-template-columns: 1fr;
+      max-height: 64dvh;
+      overflow-y: auto;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-wrap"></div>
+<div id="flash-overlay"></div>
+<div id="quips-layer"></div>
+
+<!-- Top Bar -->
+<header id="topbar">
+  <div class="topbar-group">
+    <button id="btn-home" class="pill-btn" style="display:none;" onclick="goHub()">
+      <span>🏠</span><span data-i18n="backHub">Hub</span>
+    </button>
+    <button id="btn-embed" class="pill-btn gold" onclick="openEmbedModal()">
+      <span>📋</span><span data-i18n="miroEmbed">Miro Embed</span>
+    </button>
+  </div>
+  <div class="topbar-group">
+    <div class="lang-toggle" role="group" aria-label="Language">
+      <button id="lang-en" class="lang-opt active" onclick="setLang('en')">EN</button>
+      <button id="lang-de" class="lang-opt" onclick="setLang('de')">DE</button>
+    </div>
+    <button id="btn-mute" class="pill-btn" onclick="toggleMute()" title="Audio">
+      <span id="mute-icon">🔊</span>
+    </button>
+  </div>
+</header>
+
+<!-- Hub Overlay -->
+<main id="hub-overlay">
+  <div class="hub-inner">
+    <div class="brand-badge" data-i18n="badge">Miro Agile Retro Icebreaker • Three.js 3D</div>
+    <h1 class="hub-title" data-i18n="title">Santa's Sprint Arcade</h1>
+    <p class="hub-subtitle" data-i18n="subtitle">
+      Kick off your Christmas Agile Retrospective with a 60-second 3D mini-game or unwrap 3D Mystery Gifts for Miro sticky-note prompts.
+    </p>
+
+    <div class="mode-grid">
+      <button class="mode-card" onclick="startMode('sleigh')">
+        <div class="mode-icon">🛷</div>
+        <span class="mode-tag" data-i18n="m1Tag">60s 3D Runner</span>
+        <h2 class="mode-name" data-i18n="m1Name">Sleigh Sprint</h2>
+        <p class="mode-desc" data-i18n="m1Desc">
+          Steer Santa's sleigh! Collect Value Gifts & Cocoa Shields while dodging Scope Creep Snowballs.
+        </p>
+        <div class="mode-cta"><span data-i18n="playNow">Play Now</span> →</div>
+      </button>
+
+      <button class="mode-card snow-card" onclick="startMode('snowball')">
+        <div class="mode-icon">❄️</div>
+        <span class="mode-tag" data-i18n="m2Tag">60s 3D Target Toss</span>
+        <h2 class="mode-name" data-i18n="m2Name">Snowball Bug Toss</h2>
+        <p class="mode-desc" data-i18n="m2Desc">
+          Click or tap to toss 3D snowballs at Endless Meeting Snowmen, Scope Grinches & Flaky Yetis!
+        </p>
+        <div class="mode-cta"><span data-i18n="playNow">Play Now</span> →</div>
+      </button>
+
+      <button class="mode-card retro-card" onclick="startMode('retro')">
+        <div class="mode-icon">🎁</div>
+        <span class="mode-tag" data-i18n="m3Tag">Interactive Retro</span>
+        <h2 class="mode-name" data-i18n="m3Name">Mystery Gift Retro</h2>
+        <p class="mode-desc" data-i18n="m3Desc">
+          Click 3D gifts around the Christmas tree to unwrap Agile Retro prompts, copy to Miro & run the timer.
+        </p>
+        <div class="mode-cta"><span data-i18n="openRetro">Open Retro</span> →</div>
+      </button>
+    </div>
+
+    <div class="hub-tip" data-i18n="hubTip">
+      💡 Tip: 100% playable with mouse or touch inside Miro iFrames — no keyboard focus needed!
+    </div>
+  </div>
+</main>
+
+<!-- Arcade HUD (Sleigh & Snowball) -->
+<section id="game-hud">
+  <div class="hud-bar">
+    <div class="stat-pill"><span class="stat-label" data-i18n="time">TIME</span> <span id="hud-time" class="stat-val gold">60s</span></div>
+    <div class="stat-pill"><span class="stat-label" data-i18n="score">SCORE</span> <span id="hud-score" class="stat-val">0</span></div>
+    <div class="stat-pill"><span class="stat-label" data-i18n="combo">COMBO</span> <span id="hud-combo" class="stat-val teal">x1</span></div>
+    <div id="hud-extra-pill" class="stat-pill"><span id="hud-extra-label" class="stat-label">SHIELD</span> <span id="hud-extra" class="stat-val rose">☕ 1</span></div>
+  </div>
+  <div id="hud-hint" class="hud-hint">Move mouse or drag to steer</div>
+</section>
+
+<!-- Retro Unwrapper HUD -->
+<section id="retro-hud">
+  <div class="retro-top">
+    <div class="cat-pills" id="cat-pills">
+      <button class="cat-pill active" data-cat="all" onclick="setRetroFilter('all')" data-i18n="catAll">✨ All</button>
+      <button class="cat-pill" data-cat="glad" onclick="setRetroFilter('glad')" data-i18n="catGlad">🟢 Gifts (Glad)</button>
+      <button class="cat-pill" data-cat="sad" onclick="setRetroFilter('sad')" data-i18n="catSad">🔵 Snowstorms (Sad)</button>
+      <button class="cat-pill" data-cat="mad" onclick="setRetroFilter('mad')" data-i18n="catMad">🔴 Fireplace (Mad)</button>
+      <button class="cat-pill" data-cat="wish" onclick="setRetroFilter('wish')" data-i18n="catWish">🟡 North Star (Wish)</button>
+      <button class="cat-pill" data-cat="fun" onclick="setRetroFilter('fun')" data-i18n="catFun">🟣 Elf Icebreaker</button>
+    </div>
+  </div>
+
+  <div class="retro-bottom">
+    <button class="primary-btn gold" onclick="unwrapRandomGift()">
+      <span>🎲</span><span data-i18n="unwrapRandom">Unwrap Random Gift</span>
+    </button>
+
+    <div class="timer-box">
+      <span style="font-size:13px;">⏱️</span>
+      <span id="retro-timer-display" class="timer-display">02:00</span>
+      <button class="mini-btn" onclick="setRetroTimer(60)">1m</button>
+      <button class="mini-btn" onclick="setRetroTimer(120)">2m</button>
+      <button class="mini-btn" onclick="setRetroTimer(300)">5m</button>
+      <button id="btn-timer-toggle" class="mini-btn active" onclick="toggleRetroTimer()" data-i18n="start">Start</button>
+      <button class="mini-btn" onclick="resetRetroTimer()" title="Reset">↺</button>
+    </div>
+  </div>
+</section>
+
+<!-- End-of-Round Score Modal -->
+<div id="score-modal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 id="score-modal-title" class="modal-title">Sprint Complete!</h3>
+      <button class="close-x" onclick="closeScoreModal()">✕</button>
+    </div>
+    <div id="score-rank" class="rank-banner">🎅 Chief Santa Officer</div>
+    <div class="score-grid">
+      <div class="score-cell"><div class="k" data-i18n="score">SCORE</div><div id="end-score" class="v">0</div></div>
+      <div class="score-cell"><div class="k" id="end-stat2-k">GIFTS</div><div id="end-stat2-v" class="v">0</div></div>
+      <div class="score-cell"><div class="k" data-i18n="maxCombo">MAX COMBO</div><div id="end-combo" class="v">x1</div></div>
+    </div>
+    <div class="bonus-prompt">
+      <strong data-i18n="bonusRetroLabel">🎁 Bonus Retro Question for Miro:</strong>
+      <span id="end-bonus-q"></span>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-copy-score" class="primary-btn gold" onclick="copyScoreCard(this)">
+        <span>📋</span><span data-i18n="copyMiroScore">Copy Score for Miro Sticky</span>
+      </button>
+      <button class="primary-btn" onclick="replayMode()" data-i18n="playAgain">Play Again</button>
+      <button class="secondary-btn" onclick="closeScoreModal(); goHub();" data-i18n="backHub">Hub</button>
+    </div>
+  </div>
+</div>
+
+<!-- Retro Prompt Modal -->
+<div id="prompt-modal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span id="prompt-cat-badge" class="prompt-cat-badge">🟢 Gifts (Glad)</span>
+      <button class="close-x" onclick="closePromptModal()">✕</button>
+    </div>
+    <p id="prompt-text" class="prompt-text"></p>
+    <div id="prompt-tip" class="prompt-tip"></div>
+    <div class="modal-actions">
+      <button id="btn-copy-prompt" class="primary-btn gold" onclick="copyPromptSticky(this)">
+        <span>📋</span><span data-i18n="copyMiroSticky">Copy for Miro Sticky</span>
+      </button>
+      <button class="primary-btn" onclick="closePromptModal(); unwrapRandomGift();" data-i18n="nextGift">Next Gift</button>
+    </div>
+  </div>
+</div>
+
+<!-- Miro Embed Modal -->
+<div id="embed-modal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title" data-i18n="embedTitle">Embed in Miro Board</h3>
+      <button class="close-x" onclick="closeEmbedModal()">✕</button>
+    </div>
+    <p style="margin:0; font-size:12px; color:var(--muted); line-height:1.45;" data-i18n="embedSteps">
+      In Miro, click the "+" tool on the left toolbar → "Embed iFrame code" → paste the snippet below:
+    </p>
+    <div id="embed-code-box" class="code-box">&lt;iframe src="https://nilsbert.github.io/christmas-retro-arcade/" width="960" height="600" frameborder="0" allowfullscreen allow="clipboard-write"&gt;&lt;/iframe&gt;</div>
+    <div class="modal-actions">
+      <button id="btn-copy-embed" class="primary-btn gold" onclick="copyEmbedCode(this)">
+        <span>📋</span><span data-i18n="copyEmbed">Copy Embed Code</span>
+      </button>
+      <button class="secondary-btn" onclick="closeEmbedModal()" data-i18n="close">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Fallback if Three.js / WebGL fails -->
+<div id="fallback-error">
+  <div>
+    <h2>🎄 3D Scene Unavailable</h2>
+    <p style="color:#cbd5e1; max-width:420px;">Please ensure WebGL is enabled and you have internet access to load Three.js.</p>
+  </div>
+</div>
+
+<script src="https://unpkg.com/three@0.147.0/build/three.min.js"></script>
+<script>
+(function() {
+  'use strict';
+
+  if (typeof THREE === 'undefined') {
+    document.getElementById('fallback-error').style.display = 'flex';
+    return;
+  }
+
+  /* =========================================================
+     1. BILINGUAL I18N & RETRO PROMPTS (EN / DE)
+     ========================================================= */
+  const I18N = {
+    en: {
+      backHub: 'Hub',
+      miroEmbed: 'Miro Embed',
+      badge: 'Miro Agile Retro Icebreaker • Three.js 3D',
+      title: "Santa's Sprint Arcade",
+      subtitle: 'Kick off your Christmas Agile Retrospective with a 60-second 3D mini-game or unwrap 3D Mystery Gifts for Miro sticky-note prompts.',
+      m1Tag: '60s 3D Runner',
+      m1Name: 'Sleigh Sprint',
+      m1Desc: "Steer Santa's sleigh! Collect Value Gifts & Cocoa Shields while dodging Scope Creep Snowballs.",
+      m2Tag: '60s 3D Target Toss',
+      m2Name: 'Snowball Bug Toss',
+      m2Desc: 'Click or tap to toss 3D snowballs at Endless Meeting Snowmen, Scope Grinches & Flaky Yetis!',
+      m3Tag: 'Interactive Retro',
+      m3Name: 'Mystery Gift Retro',
+      m3Desc: 'Click 3D gifts around the Christmas tree to unwrap Agile Retro prompts, copy to Miro & run the timer.',
+      playNow: 'Play Now',
+      openRetro: 'Open Retro',
+      hubTip: '💡 Tip: 100% playable with mouse or touch inside Miro iFrames — no keyboard focus needed!',
+      time: 'TIME',
+      score: 'SCORE',
+      combo: 'COMBO',
+      shield: 'SHIELD',
+      hits: 'HITS',
+      gifts: 'GIFTS',
+      accuracy: 'ACCURACY',
+      maxCombo: 'MAX COMBO',
+      sleighHint: 'Move mouse, drag, or use ← / → keys to steer Santa’s sleigh',
+      snowHint: 'Click or tap anywhere to throw 3D snowballs — avoid Golden Gifts!',
+      catAll: '✨ All',
+      catGlad: '🟢 Gifts (Glad)',
+      catSad: '🔵 Snowstorms (Sad)',
+      catMad: '🔴 Fireplace (Mad)',
+      catWish: '🟡 North Star (Wish)',
+      catFun: '🟣 Elf Icebreaker',
+      unwrapRandom: 'Unwrap Random Gift',
+      start: 'Start',
+      pause: 'Pause',
+      sprintComplete: 'Sprint Complete!',
+      tossComplete: 'Snowball Fight Complete!',
+      bonusRetroLabel: '🎁 Bonus Retro Question for Miro:',
+      copyMiroScore: 'Copy Score for Miro Sticky',
+      copyMiroSticky: 'Copy for Miro Sticky',
+      copied: '✓ Copied!',
+      playAgain: 'Play Again',
+      nextGift: 'Next Gift',
+      embedTitle: 'Embed in Miro Board',
+      embedSteps: 'In Miro, click "+" on the left toolbar → "Embed iFrame code" → paste the snippet below:',
+      copyEmbed: 'Copy Embed Code',
+      close: 'Close',
+      facilitatorTipPrefix: '💡 Facilitator Tip: ',
+      quipsGood: ['+1 Story Point!', 'Shipped to Prod!', 'Zero-Bug Deploy!', 'Sprint Goal Hit!', 'Team Kudos!'],
+      quipsGold: ['Golden Release! +250', '100% Test Coverage!', 'Stakeholder Delight!'],
+      quipsShield: ['Hot Cocoa Boost! ☕', 'Team Morale +100%!'],
+      quipsBad: ['Scope Creep!', 'Unplanned Meeting!', 'Merge Conflict!', 'Legacy Blocker!'],
+      quipsTossHit: ['Meeting Cancelled!', 'Scope Defended!', 'CI/CD Green!', 'Bug Squashed!', 'Blocker Melted!'],
+      quipsTossDecoy: ['Hey, don’t freeze a Value Gift! -50'],
+      ranks: [
+        [2400, '🎅 Chief Santa Officer'],
+        [1500, '🦌 Lead Reindeer Architect'],
+        [800, '🧝 Senior Sprint Elf'],
+        [0, '⛄ Apprentice Snow-Scrummer']
+      ]
+    },
+    de: {
+      backHub: 'Menü',
+      miroEmbed: 'Miro Einbetten',
+      badge: 'Miro Agile Retro Icebreaker • Three.js 3D',
+      title: 'Santas Sprint-Arcade',
+      subtitle: 'Starte eure Weihnachts-Retrospektive mit einem 60-Sekunden-3D-Minispiel oder packe 3D-Geschenke mit Fragen für Miro-Stickies aus.',
+      m1Tag: '60s 3D-Runner',
+      m1Name: 'Schlitten-Sprint',
+      m1Desc: 'Steuere Santas Schlitten! Sammle Value-Geschenke & Kakao-Schilde und weiche Scope-Creep-Schneebällen aus.',
+      m2Tag: '60s 3D-Zielwerfen',
+      m2Name: 'Schneeball-Bug-Wurf',
+      m2Desc: 'Klicke oder tippe, um 3D-Schneebälle auf Endlos-Meeting-Schneemänner, Scope-Grinches & Flaky-Yetis zu werfen!',
+      m3Tag: 'Interaktive Retro',
+      m3Name: 'Mystery-Geschenk-Retro',
+      m3Desc: 'Klicke auf 3D-Geschenke rund um den Baum, um Retro-Fragen auszupacken, in Miro zu kopieren & den Timer zu starten.',
+      playNow: 'Jetzt spielen',
+      openRetro: 'Retro öffnen',
+      hubTip: '💡 Tipp: 100 % mit Maus oder Touch in Miro-iFrames spielbar – kein Tastaturfokus nötig!',
+      time: 'ZEIT',
+      score: 'PUNKTE',
+      combo: 'KOMBO',
+      shield: 'SCHILD',
+      hits: 'TREFFER',
+      gifts: 'GESCHENKE',
+      accuracy: 'TREFFERQUOTE',
+      maxCombo: 'MAX KOMBO',
+      sleighHint: 'Maus bewegen, ziehen oder ← / → Tasten nutzen, um zu steuern',
+      snowHint: 'Klicken oder tippen zum Werfen — keine Gold-Geschenke treffen!',
+      catAll: '✨ Alle',
+      catGlad: '🟢 Geschenke (Glad)',
+      catSad: '🔵 Schneesturm (Sad)',
+      catMad: '🔴 Kaminfeuer (Mad)',
+      catWish: '🟡 Nordstern (Wish)',
+      catFun: '🟣 Elfen-Icebreaker',
+      unwrapRandom: 'Zufälliges Geschenk öffnen',
+      start: 'Start',
+      pause: 'Pause',
+      sprintComplete: 'Sprint abgeschlossen!',
+      tossComplete: 'Schneeballschlacht beendet!',
+      bonusRetroLabel: '🎁 Bonus-Retro-Frage für Miro:',
+      copyMiroScore: 'Score für Miro-Sticky kopieren',
+      copyMiroSticky: 'Für Miro-Sticky kopieren',
+      copied: '✓ Kopiert!',
+      playAgain: 'Nochmal spielen',
+      nextGift: 'Nächstes Geschenk',
+      embedTitle: 'In Miro-Board einbetten',
+      embedSteps: 'Klicke in Miro links auf "+" → "iFrame-Code einbetten" → füge dieses Snippet ein:',
+      copyEmbed: 'Embed-Code kopieren',
+      close: 'Schließen',
+      facilitatorTipPrefix: '💡 Moderations-Tipp: ',
+      quipsGood: ['+1 Story Point!', 'Live auf Prod!', 'Zero-Bug-Deploy!', 'Sprint-Ziel erreicht!', 'Team-Kudos!'],
+      quipsGold: ['Goldenes Release! +250', '100% Testabdeckung!', 'Stakeholder begeistert!'],
+      quipsShield: ['Heißer Kakao! ☕', 'Team-Moral +100%!'],
+      quipsBad: ['Scope Creep!', 'Ungeplantes Meeting!', 'Merge-Konflikt!', 'Legacy-Blocker!'],
+      quipsTossHit: ['Meeting abgesagt!', 'Scope verteidigt!', 'CI/CD wieder grün!', 'Bug zerschmettert!', 'Blocker geschmolzen!'],
+      quipsTossDecoy: ['Halt! Kein Value-Geschenk abwerfen! -50'],
+      ranks: [
+        [2400, '🎅 Chief Santa Officer'],
+        [1500, '🦌 Lead Rentier-Architekt'],
+        [800, '🧝 Senior Sprint-Elf'],
+        [0, '⛄ Schnee-Scrummer Azubi']
+      ]
+    }
+  };
+
+  const CAT_META = {
+    glad: { color: '#10b981', bg: 'rgba(16, 185, 129, 0.2)', border: 'rgba(16, 185, 129, 0.5)', en: '🟢 Gifts (Glad)', de: '🟢 Geschenke (Glad)' },
+    sad:  { color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.2)', border: 'rgba(56, 189, 248, 0.5)', en: '🔵 Snowstorms (Sad)', de: '🔵 Schneesturm (Sad)' },
+    mad:  { color: '#f87171', bg: 'rgba(239, 68, 68, 0.2)', border: 'rgba(239, 68, 68, 0.5)', en: '🔴 Fireplace (Mad)', de: '🔴 Kaminfeuer (Mad)' },
+    wish: { color: '#facc15', bg: 'rgba(250, 204, 21, 0.2)', border: 'rgba(250, 204, 21, 0.5)', en: '🟡 North Star (Wish)', de: '🟡 Nordstern (Wish)' },
+    fun:  { color: '#c084fc', bg: 'rgba(168, 85, 247, 0.2)', border: 'rgba(168, 85, 247, 0.5)', en: '🟣 Elf Icebreaker', de: '🟣 Elfen-Icebreaker' }
+  };
+
+  const RETRO_PROMPTS = [
+    // GLAD (6)
+    { cat: 'glad', en: 'Which teammate was your Secret Santa this sprint and unblocked you when you needed it most?', de: 'Wer aus dem Team war in diesem Sprint dein Wichtel und hat dir genau im richtigen Moment geholfen?', tipEn: 'Tag the person on a green Miro sticky!', tipDe: 'Markiere die Person direkt auf einem grünen Miro-Sticky!' },
+    { cat: 'glad', en: 'What was the brightest Christmas star (biggest win) we shipped together this quarter?', de: 'Was war der hellste Weihnachtsstern (größter Erfolg), den wir dieses Quartal gemeinsam geliefert haben?', tipEn: 'Celebrate concrete outcomes, not just effort.', tipDe: 'Feiert konkrete Ergebnisse, nicht nur den Aufwand.' },
+    { cat: 'glad', en: 'Which collaboration moment felt like hot cocoa on a freezing sprint day?', de: 'Welcher Moment der Zusammenarbeit fühlte sich an wie heißer Kakao an einem eisigen Sprint-Tag?', tipEn: 'Great for surfacing invisible teamwork.', tipDe: 'Ideal, um unsichtbare Teamarbeit sichtbar zu machen.' },
+    { cat: 'glad', en: 'What tool, automation, or practice saved us hours of manual sleigh-pulling?', de: 'Welches Tool, welche Automatisierung oder Praxis hat uns Stunden an mühsamer Schlitten-Arbeit erspart?', tipEn: 'Identify what to double down on next year.', tipDe: 'Findet heraus, was ihr im neuen Jahr ausbauen solltet.' },
+    { cat: 'glad', en: 'Which stakeholder or user feedback felt like the best holiday gift?', de: 'Welches Stakeholder- oder Nutzer-Feedback war wie das schönste Weihnachtsgeschenk?', tipEn: 'Connect team effort to real user value.', tipDe: 'Verbindet Teamleistung mit echtem Nutzwert.' },
+    { cat: 'glad', en: 'Where did our Definition of Done protect our quality like a sturdy chimney?', de: 'Wo hat unsere Definition of Done die Qualität geschützt wie ein stabiler Schornstein?', tipEn: 'Reinforce quality habits.', tipDe: 'Stärkt gute Qualitätsgewohnheiten.' },
+
+    // SAD (6)
+    { cat: 'sad', en: 'What unexpected blizzard slowed our sleigh down during the last few sprints?', de: 'Welcher unerwartete Schneesturm hat unseren Schlitten in den letzten Sprints ausgebremst?', tipEn: 'Focus on external dependencies or surprises.', tipDe: 'Fokus auf externe Abhängigkeiten oder Überraschungen.' },
+    { cat: 'sad', en: 'Which good idea got frozen in the backlog snowbank and still deserves attention?', de: 'Welche gute Idee ist im Backlog-Schneehaufen eingefroren und verdient noch Aufmerksamkeit?', tipEn: 'Vote with stars in Miro on top candidates.', tipDe: 'Stimmt in Miro mit Sternen über die Favoriten ab.' },
+    { cat: 'sad', en: 'Where did we feel like elves working in silos instead of one workshop?', de: 'Wo haben wir uns eher wie einsame Elfen im Silo gefühlt statt wie eine gemeinsame Werkstatt?', tipEn: 'Look for pairing or handoff improvements.', tipDe: 'Sucht nach besseren Pairing- oder Übergabe-Wegen.' },
+    { cat: 'sad', en: 'What knowledge got lost in the snow because it lived only in one person’s head?', de: 'Welches Wissen ging im Schnee verloren, weil es nur im Kopf einer einzigen Person steckte?', tipEn: 'Spot single points of failure gently.', tipDe: 'Deckt Wissens-Silos konstruktiv auf.' },
+    { cat: 'sad', en: 'Which sprint goal felt too foggy to see through the winter mist?', de: 'Welches Sprint-Ziel war im Winternebel kaum zu erkennen?', tipEn: 'Discuss how to sharpen Sprint Goals.', tipDe: 'Besprecht, wie Sprint-Ziele klarer werden.' },
+    { cat: 'sad', en: 'When did our energy run low like a reindeer after a double shift?', de: 'Wann war unsere Energie im Keller wie bei einem Rentier nach der Doppelschicht?', tipEn: 'Check sustainable pace & WIP limits.', tipDe: 'Prüft euer nachhaltiges Tempo und WIP-Limits.' },
+
+    // MAD (6)
+    { cat: 'mad', en: 'Which recurring meeting is a Scope Creep Grinch that steals focus time without adding value?', de: 'Welches wiederkehrende Meeting ist ein echter Grinch, der Fokuszeit stiehlt, ohne Wert zu stiften?', tipEn: 'Pick one meeting to shrink, async, or cancel!', tipDe: 'Wählt ein Meeting zum Kürzen oder Abschaffen!' },
+    { cat: 'mad', en: 'What flaky test, brittle pipeline, or manual chore deserves to be tossed into the fireplace?', de: 'Welcher wackelige Test, welche Pipeline oder manuelle Pflicht gehört direkt ins Kaminfeuer?', tipEn: 'Turn frustration into a concrete tech-debt ticket.', tipDe: 'Macht aus Frust ein konkretes Tech-Debt-Ticket.' },
+    { cat: 'mad', en: 'Where did unplanned "urgent" requests hijack our sleigh mid-flight?', de: 'Wo haben ungeplante „dringende“ Anfragen unseren Schlitten mitten im Flug gekapert?', tipEn: 'Discuss how to shield the sprint.', tipDe: 'Besprecht, wie ihr den Sprint besser schützt.' },
+    { cat: 'mad', en: 'What unclear requirement made us unwrap the same gift three times?', de: 'Welche unklare Anforderung hat dazu geführt, dass wir dasselbe Paket dreimal auspacken mussten?', tipEn: 'Improve refinement & acceptance criteria.', tipDe: 'Verbessert Refinement & Akzeptanzkriterien.' },
+    { cat: 'mad', en: 'Which bottleneck or approval queue made our Pull Requests grow icicles?', de: 'Welcher Engpass oder Freigabeprozess ließ unsere Pull Requests Eiszapfen ansetzen?', tipEn: 'Measure wait time vs. work time.', tipDe: 'Schaut auf Wartezeit vs. Bearbeitungszeit.' },
+    { cat: 'mad', en: 'What legacy habit from 2026 should we officially leave behind before January?', de: 'Welche alte Gewohnheit aus 2026 sollten wir vor Januar endgültig verabschieden?', tipEn: 'Create a "Stop Doing" list on Miro.', tipDe: 'Erstellt eine „Stop Doing“-Liste in Miro.' },
+
+    // WISH (6)
+    { cat: 'wish', en: 'What is ONE bold agile experiment on your wishlist for our very first sprint of 2027?', de: 'Welches EINE mutige agile Experiment steht auf deinem Wunschzettel für den ersten Sprint 2027?', tipEn: 'Keep experiments small & timeboxed to 1 sprint.', tipDe: 'Haltet Experimente klein und auf 1 Sprint begrenzt.' },
+    { cat: 'wish', en: 'If Santa gave our team 100% automated magic for one workflow, what would you pick?', de: 'Wenn Santa unserem Team für einen Workflow 100 % Automatisierungs-Magie schenken würde — welcher wäre es?', tipEn: 'Great input for Q1 engineering/ops goals.', tipDe: 'Top Input für Q1-Ziele.' },
+    { cat: 'wish', en: 'How can we make our retrospectives or dailies 2x more energizing in the new year?', de: 'Wie können wir unsere Retros oder Dailys im neuen Jahr doppelt so belebend gestalten?', tipEn: 'Rotate facilitators or try new formats.', tipDe: 'Wechselt die Moderation oder probiert neue Formate.' },
+    { cat: 'wish', en: 'What skill or domain would you love to learn or pair on with a teammate in Q1?', de: 'Welchen Skill oder welches Thema würdest du in Q1 gerne mit jemandem aus dem Team lernen?', tipEn: 'Build a Q1 learning buddy board!', tipDe: 'Erstellt ein Q1-Lernpartner-Board!' },
+    { cat: 'wish', en: 'If our team had a North Star metric for happiness + flow next year, what would it be?', de: 'Wenn unser Team nächstes Jahr einen Nordstern für Zufriedenheit + Flow hätte — welcher wäre es?', tipEn: 'Balance delivery speed with team health.', tipDe: 'Balanciert Liefertempo und Team-Gesundheit.' },
+    { cat: 'wish', en: 'What small daily habit could make Mondays feel as calm as a snowy Sunday morning?', de: 'Welche kleine tägliche Gewohnheit würde Montage so entspannt machen wie einen verschneiten Sonntag?', tipEn: 'Pick one tiny team agreement.', tipDe: 'Einigt euch auf ein kleines Team-Ritual.' },
+
+    // FUN (6)
+    { cat: 'fun', en: 'If our last sprint were a Christmas movie, what would its title be?', de: 'Wenn unser letzter Sprint ein Weihnachtsfilm wäre, wie würde er heißen?', tipEn: 'Give everyone 30 seconds — funniest title wins!', tipDe: '30 Sekunden Zeit — der lustigste Titel gewinnt!' },
+    { cat: 'fun', en: 'Which holiday snack or drink best represents your current energy level (and why)?', de: 'Welcher Weihnachtssnack oder welches Getränk beschreibt dein aktuelles Energielevel (und warum)?', tipEn: 'Quick 1-minute round-robin check-in.', tipDe: 'Schnelle 1-Minuten-Check-in-Runde.' },
+    { cat: 'fun', en: 'If you could gift your team one superpower for 2027 (e.g., Instant Bug Vision), what would it be?', de: 'Wenn du dem Team für 2027 eine Superkraft schenken könntest (z. B. Sofort-Bug-Blick), welche wäre es?', tipEn: 'Be creative and playful!', tipDe: 'Seid kreativ und verspielt!' },
+    { cat: 'fun', en: 'Which Scrum ceremony would Santa refuse to attend, and why?', de: 'Welcher Scrum-Zeremonie würde Santa konsequent fernbleiben und warum?', tipEn: 'Humor often reveals real process friction.', tipDe: 'Humor zeigt oft echte Prozess-Reibung.' },
+    { cat: 'fun', en: 'Hot take: Does pineapple belong on a Christmas pizza, and does a 15-min Daily ever stay 15 mins?', de: 'Hot Take: Gehört Ananas auf die Weihnachtspizza — und dauert ein 15-Minuten-Daily wirklich je 15 Minuten?', tipEn: 'Great warm-up laugh before diving deep.', tipDe: 'Perfekter Lacher vor dem Deep-Dive.' },
+    { cat: 'fun', en: 'Describe our 2026 product journey using ONLY 3 Christmas emojis!', de: 'Beschreibe unsere Produkt-Reise 2026 mit NUR 3 Weihnachts-Emojis!', tipEn: 'Have everyone drop 3 emojis in Miro/chat at once!', tipDe: 'Alle posten gleichzeitig 3 Emojis in Miro oder den Chat!' }
+  ];
+
+  /* =========================================================
+     2. AUDIO SYNTHESIZER (WEB AUDIO API)
+     ========================================================= */
+  const SFX = {
+    ctx: null,
+    muted: false,
+    ensure() {
+      if (this.muted) return null;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    },
+    tone(freq, dur, type = 'sine', vol = 0.12, delay = 0) {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    },
+    chime() {
+      this.tone(784, 0.14, 'triangle', 0.14, 0);
+      this.tone(1046.5, 0.22, 'sine', 0.13, 0.06);
+    },
+    goldChime() {
+      this.tone(784, 0.12, 'triangle', 0.14, 0);
+      this.tone(987.7, 0.12, 'triangle', 0.14, 0.06);
+      this.tone(1174.6, 0.14, 'triangle', 0.14, 0.12);
+      this.tone(1568, 0.3, 'sine', 0.16, 0.18);
+    },
+    hitBad() {
+      this.tone(190, 0.18, 'sawtooth', 0.11, 0);
+      this.tone(130, 0.24, 'sawtooth', 0.1, 0.08);
+    },
+    throwSnow() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const bufSize = ctx.sampleRate * 0.12;
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1100;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.12;
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start();
+    },
+    splat() {
+      this.tone(523.25, 0.1, 'triangle', 0.14, 0);
+      this.tone(880, 0.18, 'sine', 0.13, 0.04);
+    },
+    unwrap() {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+        this.tone(f, 0.25, 'triangle', 0.12, idx * 0.055);
+      });
+    },
+    timerDone() {
+      [880, 1046.5, 1318.5].forEach((f, idx) => {
+        this.tone(f, 0.55, 'sine', 0.15, idx * 0.22);
+      });
+    }
+  };
+
+  /* =========================================================
+     3. GLOBAL STATE & HELPERS
+     ========================================================= */
+  let lang = 'en';
+  let currentMode = 'hub'; // 'hub' | 'sleigh' | 'snowball' | 'retro'
+  let lastArcadeMode = 'sleigh';
+
+  function t(key) {
+    return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  }
+
+  function applyI18n() {
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (I18N[lang][k] !== undefined) el.textContent = I18N[lang][k];
+    });
+    document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+    document.getElementById('lang-de').classList.toggle('active', lang === 'de');
+    if (currentMode === 'sleigh') {
+      document.getElementById('hud-hint').textContent = t('sleighHint');
+      document.getElementById('hud-extra-label').textContent = t('shield');
+    } else if (currentMode === 'snowball') {
+      document.getElementById('hud-hint').textContent = t('snowHint');
+      document.getElementById('hud-extra-label').textContent = t('hits');
+    }
+    if (activePrompt) renderPromptModal(activePrompt);
+    updateTimerButtonLabel();
+  }
+
+  window.setLang = function(next) {
+    lang = next;
+    applyI18n();
+  };
+
+  window.toggleMute = function() {
+    SFX.muted = !SFX.muted;
+    document.getElementById('mute-icon').textContent = SFX.muted ? '🔇' : '🔊';
+  };
+
+  function copyText(text, btn) {
+    const markCopied = () => {
+      if (!btn) return;
+      const orig = btn.innerHTML;
+      btn.innerHTML = `<span>${t('copied')}</span>`;
+      setTimeout(() => { btn.innerHTML = orig; }, 1800);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(markCopied).catch(() => fallbackCopy(text, markCopied));
+    } else {
+      fallbackCopy(text, markCopied);
+    }
+  }
+
+  function fallbackCopy(text, onSuccess) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      onSuccess();
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  function spawnQuip(text, worldPos, isBad = false) {
+    const layer = document.getElementById('quips-layer');
+    const div = document.createElement('div');
+    div.className = 'quip' + (isBad ? ' bad' : '');
+    div.textContent = text;
+    if (worldPos) {
+      const v = worldPos.clone().project(camera);
+      const x = (v.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
+      div.style.left = Math.max(80, Math.min(window.innerWidth - 80, x)) + 'px';
+      div.style.top = Math.max(70, Math.min(window.innerHeight - 60, y)) + 'px';
+    } else {
+      div.style.left = '50%';
+      div.style.top = '42%';
+    }
+    layer.appendChild(div);
+    setTimeout(() => div.remove(), 1050);
+  }
+
+  function triggerFlash() {
+    const el = document.getElementById('flash-overlay');
+    el.style.opacity = '1';
+    setTimeout(() => { el.style.opacity = '0'; }, 170);
+  }
+
+  /* =========================================================
+     4. THREE.JS SCENE & PROCEDURAL 3D BUILDERS
+     ========================================================= */
+  const wrap = document.getElementById('canvas-wrap');
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x061021, 0.018);
+
+  const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 180);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  wrap.appendChild(renderer.domElement);
+
+  // Lighting
+  const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.85);
+  scene.add(hemiLight);
+
+  const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
+  dirLight.position.set(10, 18, 12);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.set(1024, 1024);
+  scene.add(dirLight);
+
+  const warmPoint = new THREE.PointLight(0xfacc15, 1.3, 24);
+  warmPoint.position.set(0, 4.5, 0);
+  scene.add(warmPoint);
+
+  // Ground Snow
+  const groundGeo = new THREE.PlaneGeometry(240, 240);
+  const groundMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.92, metalness: 0.02 });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // Starfield
+  const starGeo = new THREE.BufferGeometry();
+  const starCount = 450;
+  const starPos = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    starPos[i * 3] = (Math.random() - 0.5) * 160;
+    starPos[i * 3 + 1] = 14 + Math.random() * 55;
+    starPos[i * 3 + 2] = (Math.random() - 0.5) * 160;
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.28, transparent: true, opacity: 0.85 }));
+  scene.add(stars);
+
+  // Falling Snow
+  const snowCount = 900;
+  const snowGeo = new THREE.BufferGeometry();
+  const snowPos = new Float32Array(snowCount * 3);
+  for (let i = 0; i < snowCount; i++) {
+    snowPos[i * 3] = (Math.random() - 0.5) * 60;
+    snowPos[i * 3 + 1] = Math.random() * 28;
+    snowPos[i * 3 + 2] = (Math.random() - 0.5) * 60;
+  }
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  const snowPoints = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.17, transparent: true, opacity: 0.82 }));
+  scene.add(snowPoints);
+
+  // Particle Bursts
+  const particles = [];
+  const partGeo = new THREE.SphereGeometry(0.11, 6, 6);
+  function spawnBurst(pos, color = 0xfacc15, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 });
+      const m = new THREE.Mesh(partGeo, mat);
+      m.position.copy(pos);
+      const speed = 2.5 + Math.random() * 4.5;
+      const angle = Math.random() * Math.PI * 2;
+      m.userData = {
+        vx: Math.cos(angle) * speed,
+        vy: 2 + Math.random() * 4.2,
+        vz: Math.sin(angle) * speed,
+        life: 0.65 + Math.random() * 0.25
+      };
+      scene.add(m);
+      particles.push(m);
+    }
+  }
+
+  // Procedural 3D Builders
+  function createPineTree(scale = 1) {
+    const g = new THREE.Group();
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18 * scale, 0.26 * scale, 1.0 * scale, 7),
+      new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 })
+    );
+    trunk.position.y = 0.5 * scale;
+    trunk.castShadow = true;
+    g.add(trunk);
+
+    const layers = [
+      { r: 1.25, h: 1.8, y: 1.6 },
+      { r: 0.98, h: 1.5, y: 2.55 },
+      { r: 0.68, h: 1.2, y: 3.35 }
+    ];
+    layers.forEach(l => {
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(l.r * scale, l.h * scale, 8),
+        new THREE.MeshStandardMaterial({ color: 0x0f5132, roughness: 0.85 })
+      );
+      cone.position.y = l.y * scale;
+      cone.castShadow = true;
+      g.add(cone);
+    });
+    return g;
+  }
+
+  const ornamentMeshes = [];
+  function createChristmasTree() {
+    const g = new THREE.Group();
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.35, 0.5, 1.3, 10),
+      new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 })
+    );
+    trunk.position.y = 0.65;
+    trunk.castShadow = true;
+    g.add(trunk);
+
+    const tiers = [
+      { r: 2.1, h: 2.4, y: 2.1 },
+      { r: 1.65, h: 2.1, y: 3.35 },
+      { r: 1.2, h: 1.8, y: 4.5 },
+      { r: 0.72, h: 1.3, y: 5.5 }
+    ];
+    tiers.forEach(t => {
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(t.r, t.h, 12),
+        new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.78 })
+      );
+      cone.position.y = t.y;
+      cone.castShadow = true;
+      g.add(cone);
+    });
+
+    const star = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.45, 0),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 1.2 })
+    );
+    star.position.y = 6.35;
+    g.add(star);
+    g.userData.star = star;
+
+    const orbColors = [0xef4444, 0xfacc15, 0x38bdf8, 0xa855f7, 0x2dd4bf];
+    for (let i = 0; i < 22; i++) {
+      const h = 1.6 + Math.random() * 4.0;
+      const maxR = Math.max(0.35, (6.0 - h) * 0.41);
+      const a = Math.random() * Math.PI * 2;
+      const col = orbColors[i % orbColors.length];
+      const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 8, 8),
+        new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.75 })
+      );
+      orb.position.set(Math.cos(a) * maxR, h, Math.sin(a) * maxR);
+      orb.userData.phase = Math.random() * Math.PI * 2;
+      g.add(orb);
+      ornamentMeshes.push(orb);
+    }
+    return g;
+  }
+
+  function createGiftBox(boxColor = 0xef4444, ribbonColor = 0xfacc15, size = 0.85) {
+    const g = new THREE.Group();
+    const boxMat = new THREE.MeshStandardMaterial({ color: boxColor, roughness: 0.45 });
+    const ribMat = new THREE.MeshStandardMaterial({ color: ribbonColor, roughness: 0.3, metalness: 0.25 });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(size, size * 0.82, size), boxMat);
+    body.position.y = size * 0.41;
+    body.castShadow = true;
+    g.add(body);
+
+    const r1 = new THREE.Mesh(new THREE.BoxGeometry(size * 1.03, size * 0.84, size * 0.16), ribMat);
+    r1.position.y = size * 0.41;
+    g.add(r1);
+    const r2 = new THREE.Mesh(new THREE.BoxGeometry(size * 0.16, size * 0.84, size * 1.03), ribMat);
+    r2.position.y = size * 0.41;
+    g.add(r2);
+
+    const lid = new THREE.Group();
+    lid.position.y = size * 0.84;
+    const lidBox = new THREE.Mesh(new THREE.BoxGeometry(size * 1.08, size * 0.18, size * 1.08), boxMat);
+    lid.add(lidBox);
+    const bow1 = new THREE.Mesh(new THREE.TorusGeometry(size * 0.16, size * 0.045, 6, 12), ribMat);
+    bow1.position.set(-size * 0.12, size * 0.14, 0);
+    bow1.rotation.y = 0.4;
+    lid.add(bow1);
+    const bow2 = bow1.clone();
+    bow2.position.set(size * 0.12, size * 0.14, 0);
+    bow2.rotation.y = -0.4;
+    lid.add(bow2);
+
+    g.add(lid);
+    g.userData.lid = lid;
+    return g;
+  }
+
+  function createSleigh() {
+    const g = new THREE.Group();
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3, metalness: 0.5 });
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 2.3), redMat);
+    base.position.y = 0.55;
+    base.castShadow = true;
+    g.add(base);
+
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.7, 0.25), redMat);
+    back.position.set(0, 1.0, 1.02);
+    back.castShadow = true;
+    g.add(back);
+
+    [-0.68, 0.68].forEach(x => {
+      const runner = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 2.6), goldMat);
+      runner.position.set(x, 0.12, -0.05);
+      g.add(runner);
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.35, 0.12), goldMat);
+      strut.position.set(x, 0.3, 0.6);
+      g.add(strut);
+      const strut2 = strut.clone();
+      strut2.position.z = -0.6;
+      g.add(strut2);
+    });
+
+    // Lantern in front
+    const lantern = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 1.4 })
+    );
+    lantern.position.set(0, 0.95, -1.15);
+    g.add(lantern);
+
+    // Santa hat / sack in seat
+    const sack = new THREE.Mesh(
+      new THREE.SphereGeometry(0.48, 10, 10),
+      new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.8 })
+    );
+    sack.position.set(0, 1.05, 0.45);
+    g.add(sack);
+
+    return g;
+  }
+
+  function createSnowman() {
+    const g = new THREE.Group();
+    const white = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+    const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 10), white);
+    b1.position.y = 0.55;
+    b1.castShadow = true;
+    g.add(b1);
+    const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), white);
+    b2.position.y = 1.35;
+    b2.castShadow = true;
+    g.add(b2);
+    const hat = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.32, 0.45, 10),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+    );
+    hat.position.y = 1.88;
+    g.add(hat);
+    const nose = new THREE.Mesh(
+      new THREE.ConeGeometry(0.08, 0.35, 8),
+      new THREE.MeshStandardMaterial({ color: 0xf97316 })
+    );
+    nose.rotation.x = Math.PI / 2;
+    nose.position.set(0, 1.35, 0.48);
+    g.add(nose);
+    return g;
+  }
+
+  function createGrinch() {
+    const g = new THREE.Group();
+    const green = new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.65 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.5, 1.15, 10), green);
+    body.position.y = 0.6;
+    body.castShadow = true;
+    g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), green);
+    head.position.y = 1.4;
+    g.add(head);
+    const hat = new THREE.Mesh(
+      new THREE.ConeGeometry(0.36, 0.65, 10),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+    );
+    hat.position.y = 1.88;
+    g.add(hat);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    [-0.13, 0.13].forEach(x => {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), eyeMat);
+      e.position.set(x, 1.45, 0.34);
+      g.add(e);
+    });
+    return g;
+  }
+
+  function createYeti() {
+    const g = new THREE.Group();
+    const ice = new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.55 });
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.2, 0.75), ice);
+    torso.position.y = 0.85;
+    torso.castShadow = true;
+    g.add(torso);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.6, 0.6), ice);
+    head.position.y = 1.72;
+    g.add(head);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0284c7 });
+    [-0.15, 0.15].forEach(x => {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), eyeMat);
+      e.position.set(x, 1.75, 0.31);
+      g.add(e);
+    });
+    return g;
+  }
+
+  /* =========================================================
+     5. MODE CONTAINERS & SCENE SETUP
+     ========================================================= */
+  const hubGroup = new THREE.Group();
+  const sleighGroup = new THREE.Group();
+  const snowballGroup = new THREE.Group();
+  const retroGroup = new THREE.Group();
+  scene.add(hubGroup, sleighGroup, snowballGroup, retroGroup);
+
+  // --- HUB SCENE ---
+  const hubTree = createChristmasTree();
+  hubGroup.add(hubTree);
+  const hubSleigh = createSleigh();
+  hubSleigh.position.set(4.2, 0.05, 2.2);
+  hubSleigh.rotation.y = -0.6;
+  hubGroup.add(hubSleigh);
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const r = 9 + (i % 3) * 3.2;
+    const p = createPineTree(0.9 + (i % 3) * 0.25);
+    p.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    hubGroup.add(p);
+  }
+
+  // --- SLEIGH SPRINT SCENE ---
+  const playerSleigh = createSleigh();
+  sleighGroup.add(playerSleigh);
+
+  const trackLineMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28 });
+  [-5.8, 5.8].forEach(x => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 120), trackLineMat);
+    rail.position.set(x, 0.03, -45);
+    sleighGroup.add(rail);
+  });
+
+  const sleighDecor = [];
+  for (let i = 0; i < 20; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const p = createPineTree(0.95 + Math.random() * 0.4);
+    p.position.set(side * (7.5 + Math.random() * 4), 0, -i * 5.5);
+    sleighGroup.add(p);
+    sleighDecor.push(p);
+  }
+
+  const sleighState = {
+    active: false,
+    timeLeft: 60,
+    score: 0,
+    combo: 1,
+    maxCombo: 1,
+    gifts: 0,
+    shields: 1,
+    targetX: 0,
+    x: 0,
+    speed: 17,
+    spawnTimer: 0,
+    shake: 0,
+    items: []
+  };
+
+  function resetSleighMode() {
+    sleighState.items.forEach(it => sleighGroup.remove(it.mesh));
+    sleighState.items = [];
+    sleighState.active = true;
+    sleighState.timeLeft = 60;
+    sleighState.score = 0;
+    sleighState.combo = 1;
+    sleighState.maxCombo = 1;
+    sleighState.gifts = 0;
+    sleighState.shields = 1;
+    sleighState.targetX = 0;
+    sleighState.x = 0;
+    sleighState.speed = 17;
+    sleighState.spawnTimer = 0.2;
+    sleighState.shake = 0;
+    playerSleigh.position.set(0, 0, 0);
+    playerSleigh.rotation.set(0, 0, 0);
+    updateArcadeHud();
+  }
+
+  function spawnSleighItem() {
+    const roll = Math.random();
+    const laneX = (Math.random() - 0.5) * 9.6;
+    let mesh, kind;
+
+    if (roll < 0.48) {
+      kind = 'gift';
+      const cols = [0xef4444, 0x10b981, 0x3b82f6];
+      mesh = createGiftBox(cols[Math.floor(Math.random() * cols.length)], 0xfacc15, 0.95);
+    } else if (roll < 0.60) {
+      kind = 'gold';
+      mesh = createGiftBox(0xfacc15, 0xef4444, 1.05);
+    } else if (roll < 0.68) {
+      kind = 'shield';
+      mesh = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.55, 0),
+        new THREE.MeshStandardMaterial({ color: 0x2dd4bf, emissive: 0x14b8a6, emissiveIntensity: 0.9 })
+      );
+      mesh.position.y = 0.7;
+    } else if (roll < 0.84) {
+      kind = 'obstacle';
+      mesh = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.75, 1),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, emissive: 0x7c3aed, emissiveIntensity: 0.22, roughness: 0.7 })
+      );
+      mesh.position.y = 0.75;
+    } else {
+      kind = 'obstacle';
+      mesh = createSnowman();
+      mesh.scale.setScalar(0.85);
+    }
+
+    mesh.position.x = laneX;
+    mesh.position.z = -78;
+    sleighGroup.add(mesh);
+    sleighState.items.push({ mesh, kind, rotSpeed: (Math.random() - 0.5) * 2.5 });
+  }
+
+  // --- SNOWBALL BUG TOSS SCENE ---
+  const tossTree = createChristmasTree();
+  tossTree.position.set(0, 0, -22);
+  tossTree.scale.setScalar(1.2);
+  snowballGroup.add(tossTree);
+
+  [-6.5, 0, 6.5].forEach((bx, idx) => {
+    const bank = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.3, 2.7, 0.75, 14),
+      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.9 })
+    );
+    bank.position.set(bx, 0.35, -9 - (idx % 2) * 3.5);
+    bank.receiveShadow = true;
+    snowballGroup.add(bank);
+  });
+
+  const tossSlots = [
+    { x: -6.5, z: -9.5 },
+    { x: -3.2, z: -12.5 },
+    { x: 0, z: -9.5 },
+    { x: 3.2, z: -12.5 },
+    { x: 6.5, z: -9.5 }
+  ];
+
+  const tossState = {
+    active: false,
+    timeLeft: 60,
+    score: 0,
+    combo: 1,
+    maxCombo: 1,
+    hits: 0,
+    throws: 0,
+    spawnTimer: 0.4,
+    targets: [],
+    snowballs: []
+  };
+
+  function resetSnowballMode() {
+    tossState.targets.forEach(tg => snowballGroup.remove(tg.mesh));
+    tossState.snowballs.forEach(sb => snowballGroup.remove(sb.mesh));
+    tossState.targets = [];
+    tossState.snowballs = [];
+    tossState.active = true;
+    tossState.timeLeft = 60;
+    tossState.score = 0;
+    tossState.combo = 1;
+    tossState.maxCombo = 1;
+    tossState.hits = 0;
+    tossState.throws = 0;
+    tossState.spawnTimer = 0.25;
+    updateArcadeHud();
+  }
+
+  function spawnTossTarget() {
+    if (tossState.targets.length >= 4) return;
+    const freeSlots = tossSlots.filter(s => !tossState.targets.some(tg => Math.abs(tg.baseX - s.x) < 1.2));
+    if (!freeSlots.length) return;
+    const slot = freeSlots[Math.floor(Math.random() * freeSlots.length)];
+    const r = Math.random();
+    let kind, mesh, pts, life;
+    if (r < 0.38) {
+      kind = 'snowman'; mesh = createSnowman(); pts = 100; life = 3.2;
+    } else if (r < 0.68) {
+      kind = 'grinch'; mesh = createGrinch(); pts = 150; life = 2.6;
+    } else if (r < 0.86) {
+      kind = 'yeti'; mesh = createYeti(); pts = 200; life = 2.8;
+    } else {
+      kind = 'decoy'; mesh = createGiftBox(0xfacc15, 0xef4444, 1.15); pts = -50; life = 2.5;
+    }
+    mesh.position.set(slot.x, -1.6, slot.z);
+    snowballGroup.add(mesh);
+    tossState.targets.push({
+      kind, mesh, pts,
+      baseX: slot.x,
+      z: slot.z,
+      age: 0,
+      life,
+      strafe: kind === 'yeti' ? (Math.random() < 0.5 ? 1 : -1) : 0,
+      hit: false
+    });
+  }
+
+  function launchSnowball(targetPoint) {
+    if (!tossState.active) return;
+    tossState.throws++;
+    SFX.throwSnow();
+    const ball = new THREE.Mesh(
+      new THREE.SphereGeometry(0.26, 10, 10),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 })
+    );
+    const start = new THREE.Vector3(0, 1.7, 4.2);
+    const end = targetPoint.clone();
+    ball.position.copy(start);
+    snowballGroup.add(ball);
+    tossState.snowballs.push({
+      mesh: ball,
+      start,
+      end,
+      t: 0,
+      duration: 0.36
+    });
+  }
+
+  // --- RETRO UNWRAPPER SCENE ---
+  const retroTree = createChristmasTree();
+  retroGroup.add(retroTree);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const p = createPineTree(0.85);
+    p.position.set(Math.cos(a) * 11, 0, Math.sin(a) * 11);
+    retroGroup.add(p);
+  }
+
+  const retroGiftBoxes = [];
+  const retroCats = ['glad', 'sad', 'mad', 'wish', 'fun', 'glad', 'sad', 'mad', 'wish', 'fun'];
+  retroCats.forEach((cat, idx) => {
+    const angle = (idx / 10) * Math.PI * 2;
+    const radius = 4.6;
+    const colHex = parseInt(CAT_META[cat].color.replace('#', ''), 16);
+    const box = createGiftBox(colHex, 0xfacc15, 0.95);
+    box.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+    box.userData.cat = cat;
+    box.userData.baseAngle = angle;
+    box.userData.openAnim = 0;
+    retroGroup.add(box);
+    retroGiftBoxes.push(box);
+  });
+
+  let retroFilter = 'all';
+  let activePrompt = null;
+  let retroTimerSec = 120;
+  let retroTimerDefault = 120;
+  let retroTimerRunning = false;
+  let retroTimerInterval = null;
+
+  /* =========================================================
+     6. MODE SWITCHING & HUD CONTROLS
+     ========================================================= */
+  function setVisibleScene(mode) {
+    hubGroup.visible = mode === 'hub';
+    sleighGroup.visible = mode === 'sleigh';
+    snowballGroup.visible = mode === 'snowball';
+    retroGroup.visible = mode === 'retro';
+  }
+
+  window.goHub = function() {
+    currentMode = 'hub';
+    sleighState.active = false;
+    tossState.active = false;
+    setVisibleScene('hub');
+    document.getElementById('hub-overlay').style.display = 'flex';
+    document.getElementById('game-hud').style.display = 'none';
+    document.getElementById('retro-hud').style.display = 'none';
+    document.getElementById('btn-home').style.display = 'none';
+  };
+
+  window.startMode = function(mode) {
+    SFX.ensure();
+    currentMode = mode;
+    setVisibleScene(mode);
+    document.getElementById('hub-overlay').style.display = 'none';
+    document.getElementById('btn-home').style.display = 'inline-flex';
+
+    if (mode === 'sleigh') {
+      lastArcadeMode = 'sleigh';
+      document.getElementById('game-hud').style.display = 'flex';
+      document.getElementById('retro-hud').style.display = 'none';
+      document.getElementById('hud-hint').textContent = t('sleighHint');
+      document.getElementById('hud-extra-label').textContent = t('shield');
+      resetSleighMode();
+    } else if (mode === 'snowball') {
+      lastArcadeMode = 'snowball';
+      document.getElementById('game-hud').style.display = 'flex';
+      document.getElementById('retro-hud').style.display = 'none';
+      document.getElementById('hud-hint').textContent = t('snowHint');
+      document.getElementById('hud-extra-label').textContent = t('hits');
+      resetSnowballMode();
+    } else if (mode === 'retro') {
+      document.getElementById('game-hud').style.display = 'none';
+      document.getElementById('retro-hud').style.display = 'flex';
+      retroGiftBoxes.forEach(b => {
+        b.userData.openAnim = 0;
+        b.userData.lid.position.y = 0.95 * 0.84;
+        b.userData.lid.rotation.set(0, 0, 0);
+      });
+    }
+  };
+
+  window.replayMode = function() {
+    closeScoreModal();
+    startMode(lastArcadeMode);
+  };
+
+  function updateArcadeHud() {
+    if (currentMode === 'sleigh') {
+      document.getElementById('hud-time').textContent = Math.ceil(sleighState.timeLeft) + 's';
+      document.getElementById('hud-score').textContent = sleighState.score.toLocaleString();
+      document.getElementById('hud-combo').textContent = 'x' + sleighState.combo;
+      document.getElementById('hud-extra').textContent = '☕ ' + sleighState.shields;
+    } else if (currentMode === 'snowball') {
+      document.getElementById('hud-time').textContent = Math.ceil(tossState.timeLeft) + 's';
+      document.getElementById('hud-score').textContent = tossState.score.toLocaleString();
+      document.getElementById('hud-combo').textContent = 'x' + tossState.combo;
+      document.getElementById('hud-extra').textContent = tossState.hits;
+    }
+  }
+
+  function getRank(score) {
+    for (const [min, label] of I18N[lang].ranks) {
+      if (score >= min) return label;
+    }
+    return I18N[lang].ranks[3][1];
+  }
+
+  let lastEndScoreText = '';
+  function showEndModal(mode) {
+    const modal = document.getElementById('score-modal');
+    const isSleigh = mode === 'sleigh';
+    const score = isSleigh ? sleighState.score : tossState.score;
+    const maxCombo = isSleigh ? sleighState.maxCombo : tossState.maxCombo;
+    const rank = getRank(score);
+
+    document.getElementById('score-modal-title').textContent = isSleigh ? t('sprintComplete') : t('tossComplete');
+    document.getElementById('score-rank').textContent = rank;
+    document.getElementById('end-score').textContent = score.toLocaleString();
+    document.getElementById('end-combo').textContent = 'x' + maxCombo;
+
+    if (isSleigh) {
+      document.getElementById('end-stat2-k').textContent = t('gifts');
+      document.getElementById('end-stat2-v').textContent = sleighState.gifts;
+      lastEndScoreText = `🛷 ${t('title')} — ${t('m1Name')}\n${t('score')}: ${score.toLocaleString()} | ${t('gifts')}: ${sleighState.gifts} | ${t('maxCombo')}: x${maxCombo}\n${rank}`;
+    } else {
+      const acc = tossState.throws > 0 ? Math.round((tossState.hits / tossState.throws) * 100) : 0;
+      document.getElementById('end-stat2-k').textContent = t('accuracy');
+      document.getElementById('end-stat2-v').textContent = acc + '%';
+      lastEndScoreText = `❄️ ${t('title')} — ${t('m2Name')}\n${t('score')}: ${score.toLocaleString()} | ${t('hits')}: ${tossState.hits} (${acc}%) | ${t('maxCombo')}: x${maxCombo}\n${rank}`;
+    }
+
+    const q = RETRO_PROMPTS[Math.floor(Math.random() * RETRO_PROMPTS.length)];
+    document.getElementById('end-bonus-q').textContent = lang === 'de' ? q.de : q.en;
+
+    SFX.unwrap();
+    modal.classList.add('open');
+  }
+
+  window.closeScoreModal = function() {
+    document.getElementById('score-modal').classList.remove('open');
+  };
+
+  window.copyScoreCard = function(btn) {
+    copyText(lastEndScoreText, btn);
+  };
+
+  /* =========================================================
+     7. RETRO UNWRAPPER & TIMER
+     ========================================================= */
+  window.setRetroFilter = function(cat) {
+    retroFilter = cat;
+    document.querySelectorAll('.cat-pill').forEach(p => {
+      p.classList.toggle('active', p.getAttribute('data-cat') === cat);
+    });
+    retroGiftBoxes.forEach(box => {
+      const match = cat === 'all' || box.userData.cat === cat;
+      box.scale.setScalar(match ? 1 : 0.65);
+    });
+  };
+
+  function openGiftBox(box, forcedCat = null) {
+    if (box) {
+      box.userData.openAnim = 1;
+      const worldPos = new THREE.Vector3();
+      box.getWorldPosition(worldPos);
+      worldPos.y += 0.8;
+      spawnBurst(worldPos, 0xfacc15, 20);
+    }
+    SFX.unwrap();
+
+    const cat = forcedCat || (box ? box.userData.cat : (retroFilter === 'all' ? null : retroFilter));
+    const pool = cat ? RETRO_PROMPTS.filter(p => p.cat === cat) : RETRO_PROMPTS;
+    const prompt = pool[Math.floor(Math.random() * pool.length)];
+    activePrompt = prompt;
+    renderPromptModal(prompt);
+    document.getElementById('prompt-modal').classList.add('open');
+  }
+
+  function renderPromptModal(p) {
+    const meta = CAT_META[p.cat];
+    const badge = document.getElementById('prompt-cat-badge');
+    badge.textContent = lang === 'de' ? meta.de : meta.en;
+    badge.style.background = meta.bg;
+    badge.style.border = `1px solid ${meta.border}`;
+    badge.style.color = meta.color;
+    document.getElementById('prompt-text').textContent = lang === 'de' ? p.de : p.en;
+    document.getElementById('prompt-tip').textContent = t('facilitatorTipPrefix') + (lang === 'de' ? p.tipDe : p.tipEn);
+  }
+
+  window.unwrapRandomGift = function() {
+    const candidates = retroFilter === 'all'
+      ? retroGiftBoxes
+      : retroGiftBoxes.filter(b => b.userData.cat === retroFilter);
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    openGiftBox(chosen, retroFilter === 'all' ? null : retroFilter);
+  };
+
+  window.closePromptModal = function() {
+    document.getElementById('prompt-modal').classList.remove('open');
+  };
+
+  window.copyPromptSticky = function(btn) {
+    if (!activePrompt) return;
+    const meta = CAT_META[activePrompt.cat];
+    const catName = lang === 'de' ? meta.de : meta.en;
+    const qText = lang === 'de' ? activePrompt.de : activePrompt.en;
+    copyText(`🎁 [${catName}] ${qText}`, btn);
+  };
+
+  function renderRetroTimer() {
+    const m = String(Math.floor(retroTimerSec / 60)).padStart(2, '0');
+    const s = String(retroTimerSec % 60).padStart(2, '0');
+    document.getElementById('retro-timer-display').textContent = `${m}:${s}`;
+  }
+
+  function updateTimerButtonLabel() {
+    const btn = document.getElementById('btn-timer-toggle');
+    if (!btn) return;
+    btn.textContent = retroTimerRunning ? t('pause') : t('start');
+  }
+
+  window.setRetroTimer = function(sec) {
+    retroTimerDefault = sec;
+    retroTimerSec = sec;
+    retroTimerRunning = false;
+    clearInterval(retroTimerInterval);
+    updateTimerButtonLabel();
+    renderRetroTimer();
+  };
+
+  window.toggleRetroTimer = function() {
+    SFX.ensure();
+    if (retroTimerRunning) {
+      retroTimerRunning = false;
+      clearInterval(retroTimerInterval);
+    } else {
+      if (retroTimerSec <= 0) retroTimerSec = retroTimerDefault;
+      retroTimerRunning = true;
+      retroTimerInterval = setInterval(() => {
+        retroTimerSec--;
+        renderRetroTimer();
+        if (retroTimerSec <= 0) {
+          retroTimerRunning = false;
+          clearInterval(retroTimerInterval);
+          updateTimerButtonLabel();
+          SFX.timerDone();
+        }
+      }, 1000);
+    }
+    updateTimerButtonLabel();
+  };
+
+  window.resetRetroTimer = function() {
+    setRetroTimer(retroTimerDefault);
+  };
+
+  /* =========================================================
+     8. MIRO EMBED MODAL
+     ========================================================= */
+  window.openEmbedModal = function() {
+    document.getElementById('embed-modal').classList.add('open');
+  };
+  window.closeEmbedModal = function() {
+    document.getElementById('embed-modal').classList.remove('open');
+  };
+  window.copyEmbedCode = function(btn) {
+    copyText(document.getElementById('embed-code-box').textContent, btn);
+  };
+
+  /* =========================================================
+     9. INPUT HANDLING (MOUSE / TOUCH / KEYBOARD)
+     ========================================================= */
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const keys = { left: false, right: false };
+
+  function updatePointerNDC(clientX, clientY) {
+    pointer.x = (clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+  }
+
+  renderer.domElement.addEventListener('pointermove', e => {
+    updatePointerNDC(e.clientX, e.clientY);
+    if (currentMode === 'sleigh' && sleighState.active) {
+      sleighState.targetX = Math.max(-5.0, Math.min(5.0, pointer.x * 5.6));
+    }
+    if (currentMode === 'retro') {
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(retroGiftBoxes, true);
+      renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'default';
+    } else if (currentMode === 'snowball') {
+      renderer.domElement.style.cursor = 'crosshair';
+    } else {
+      renderer.domElement.style.cursor = 'default';
+    }
+  });
+
+  renderer.domElement.addEventListener('pointerdown', e => {
+    SFX.ensure();
+    updatePointerNDC(e.clientX, e.clientY);
+
+    if (currentMode === 'sleigh' && sleighState.active) {
+      sleighState.targetX = Math.max(-5.0, Math.min(5.0, pointer.x * 5.6));
+    } else if (currentMode === 'snowball' && tossState.active) {
+      raycaster.setFromCamera(pointer, camera);
+      const targetMeshes = tossState.targets.map(tg => tg.mesh);
+      const hits = raycaster.intersectObjects(targetMeshes, true);
+      if (hits.length > 0) {
+        launchSnowball(hits[0].point);
+      } else {
+        const pt = new THREE.Vector3();
+        raycaster.ray.at(16, pt);
+        if (pt.y < 0.3) pt.y = 0.3;
+        launchSnowball(pt);
+      }
+    } else if (currentMode === 'retro') {
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(retroGiftBoxes, true);
+      if (hits.length > 0) {
+        let obj = hits[0].object;
+        while (obj.parent && !retroGiftBoxes.includes(obj)) obj = obj.parent;
+        if (retroGiftBoxes.includes(obj)) openGiftBox(obj);
+      }
+    }
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+  });
+  window.addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  /* =========================================================
+     10. MAIN ANIMATION LOOP
+     ========================================================= */
+  let prevTime = performance.now();
+  let totalTime = 0;
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - prevTime) / 1000);
+    prevTime = now;
+    totalTime += dt;
+
+    // Falling snow
+    const sArr = snowGeo.attributes.position.array;
+    for (let i = 0; i < snowCount; i++) {
+      sArr[i * 3 + 1] -= dt * (1.8 + (i % 5) * 0.3);
+      sArr[i * 3] += Math.sin(totalTime + i) * dt * 0.35;
+      if (sArr[i * 3 + 1] < 0) sArr[i * 3 + 1] = 28;
+    }
+    snowGeo.attributes.position.needsUpdate = true;
+
+    // Twinkle tree ornaments
+    ornamentMeshes.forEach(o => {
+      o.material.emissiveIntensity = 0.55 + Math.sin(totalTime * 3.5 + o.userData.phase) * 0.45;
+    });
+
+    // Particle bursts
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.userData.life -= dt;
+      p.userData.vy -= 9.5 * dt;
+      p.position.x += p.userData.vx * dt;
+      p.position.y += p.userData.vy * dt;
+      p.position.z += p.userData.vz * dt;
+      p.material.opacity = Math.max(0, p.userData.life * 1.4);
+      if (p.userData.life <= 0) {
+        scene.remove(p);
+        particles.splice(i, 1);
+      }
+    }
+
+    // Mode-specific updates
+    if (currentMode === 'hub') {
+      const a = totalTime * 0.22;
+      camera.position.set(Math.sin(a) * 11.5, 4.6, Math.cos(a) * 11.5);
+      camera.lookAt(0, 2.3, 0);
+      if (hubTree.userData.star) hubTree.userData.star.rotation.y += dt * 1.2;
+      hubSleigh.position.y = 0.05 + Math.sin(totalTime * 2) * 0.08;
+    } else if (currentMode === 'sleigh') {
+      // Camera behind sleigh
+      const shakeX = sleighState.shake > 0 ? (Math.random() - 0.5) * sleighState.shake : 0;
+      const shakeY = sleighState.shake > 0 ? (Math.random() - 0.5) * sleighState.shake : 0;
+      sleighState.shake = Math.max(0, sleighState.shake - dt * 2.4);
+      camera.position.set(sleighState.x * 0.45 + shakeX, 3.6 + shakeY, 5.4);
+      camera.lookAt(sleighState.x * 0.55, 1.0, -9);
+
+      if (sleighState.active) {
+        if (keys.left) sleighState.targetX = Math.max(-5.0, sleighState.targetX - dt * 8.5);
+        if (keys.right) sleighState.targetX = Math.min(5.0, sleighState.targetX + dt * 8.5);
+
+        const prevX = sleighState.x;
+        sleighState.x += (sleighState.targetX - sleighState.x) * Math.min(1, dt * 11);
+        playerSleigh.position.x = sleighState.x;
+        playerSleigh.position.y = Math.abs(Math.sin(totalTime * 7)) * 0.06;
+        playerSleigh.rotation.z = -(sleighState.x - prevX) * 2.8;
+
+        sleighState.timeLeft -= dt;
+        sleighState.speed = 17 + (60 - Math.max(0, sleighState.timeLeft)) * 0.24;
+
+        // Scroll roadside trees
+        sleighDecor.forEach(p => {
+          p.position.z += sleighState.speed * dt;
+          if (p.position.z > 10) p.position.z -= 110;
+        });
+
+        // Spawn items
+        sleighState.spawnTimer -= dt;
+        if (sleighState.spawnTimer <= 0) {
+          spawnSleighItem();
+          sleighState.spawnTimer = Math.max(0.32, 0.72 - (60 - sleighState.timeLeft) * 0.005);
+        }
+
+        // Move & collide items
+        for (let i = sleighState.items.length - 1; i >= 0; i--) {
+          const it = sleighState.items[i];
+          it.mesh.position.z += sleighState.speed * dt;
+          if (it.kind !== 'obstacle') it.mesh.rotation.y += it.rotSpeed * dt;
+
+          const dz = Math.abs(it.mesh.position.z - playerSleigh.position.z);
+          const dx = Math.abs(it.mesh.position.x - playerSleigh.position.x);
+
+          if (dz < 1.35 && dx < 1.25) {
+            if (it.kind === 'gift') {
+              const pts = 100 * sleighState.combo;
+              sleighState.score += pts;
+              sleighState.gifts++;
+              sleighState.combo = Math.min(8, sleighState.combo + 1);
+              sleighState.maxCombo = Math.max(sleighState.maxCombo, sleighState.combo);
+              SFX.chime();
+              spawnBurst(it.mesh.position, 0x10b981, 14);
+              const q = I18N[lang].quipsGood[Math.floor(Math.random() * I18N[lang].quipsGood.length)];
+              spawnQuip(`${q} +${pts}`, it.mesh.position, false);
+            } else if (it.kind === 'gold') {
+              const pts = 250 * sleighState.combo;
+              sleighState.score += pts;
+              sleighState.gifts++;
+              sleighState.combo = Math.min(8, sleighState.combo + 1);
+              sleighState.maxCombo = Math.max(sleighState.maxCombo, sleighState.combo);
+              SFX.goldChime();
+              spawnBurst(it.mesh.position, 0xfacc15, 22);
+              const q = I18N[lang].quipsGold[Math.floor(Math.random() * I18N[lang].quipsGold.length)];
+              spawnQuip(q, it.mesh.position, false);
+            } else if (it.kind === 'shield') {
+              sleighState.shields = Math.min(3, sleighState.shields + 1);
+              SFX.goldChime();
+              spawnBurst(it.mesh.position, 0x2dd4bf, 16);
+              const q = I18N[lang].quipsShield[Math.floor(Math.random() * I18N[lang].quipsShield.length)];
+              spawnQuip(q, it.mesh.position, false);
+            } else {
+              sleighState.combo = 1;
+              sleighState.shake = 0.45;
+              triggerFlash();
+              SFX.hitBad();
+              spawnBurst(it.mesh.position, 0xef4444, 16);
+              if (sleighState.shields > 0) {
+                sleighState.shields--;
+              } else {
+                sleighState.score = Math.max(0, sleighState.score - 150);
+              }
+              const q = I18N[lang].quipsBad[Math.floor(Math.random() * I18N[lang].quipsBad.length)];
+              spawnQuip(q, it.mesh.position, true);
+            }
+            sleighGroup.remove(it.mesh);
+            sleighState.items.splice(i, 1);
+            continue;
+          }
+
+          if (it.mesh.position.z > 8) {
+            sleighGroup.remove(it.mesh);
+            sleighState.items.splice(i, 1);
+          }
+        }
+
+        if (sleighState.timeLeft <= 0) {
+          sleighState.timeLeft = 0;
+          sleighState.active = false;
+          updateArcadeHud();
+          showEndModal('sleigh');
+        } else {
+          updateArcadeHud();
+        }
+      }
+    } else if (currentMode === 'snowball') {
+      camera.position.set(0, 3.0, 5.2);
+      camera.lookAt(0, 1.4, -10);
+
+      if (tossState.active) {
+        tossState.timeLeft -= dt;
+        tossState.spawnTimer -= dt;
+        if (tossState.spawnTimer <= 0) {
+          spawnTossTarget();
+          tossState.spawnTimer = Math.max(0.55, 1.05 - (60 - tossState.timeLeft) * 0.007);
+        }
+
+        // Update targets
+        for (let i = tossState.targets.length - 1; i >= 0; i--) {
+          const tg = tossState.targets[i];
+          tg.age += dt;
+          if (!tg.hit) {
+            const popT = Math.min(1, tg.age / 0.28);
+            const hideT = tg.age > tg.life - 0.28 ? Math.max(0, (tg.life - tg.age) / 0.28) : 1;
+            const yFrac = Math.min(popT, hideT);
+            tg.mesh.position.y = -1.6 + yFrac * 1.65;
+            if (tg.strafe !== 0) {
+              tg.mesh.position.x = tg.baseX + Math.sin(tg.age * 3.4) * 1.4 * tg.strafe;
+            }
+          } else {
+            tg.mesh.rotation.x -= dt * 7;
+            tg.mesh.position.y -= dt * 4;
+          }
+
+          if (tg.age >= tg.life || tg.mesh.position.y < -2.2) {
+            snowballGroup.remove(tg.mesh);
+            tossState.targets.splice(i, 1);
+          }
+        }
+
+        // Update flying snowballs
+        for (let i = tossState.snowballs.length - 1; i >= 0; i--) {
+          const sb = tossState.snowballs[i];
+          sb.t += dt / sb.duration;
+          const p = Math.min(1, sb.t);
+          sb.mesh.position.lerpVectors(sb.start, sb.end, p);
+          sb.mesh.position.y += Math.sin(p * Math.PI) * 2.1;
+
+          // Check hit against active targets
+          let hitTarget = null;
+          for (const tg of tossState.targets) {
+            if (tg.hit) continue;
+            const center = tg.mesh.position.clone().add(new THREE.Vector3(0, 0.9, 0));
+            if (sb.mesh.position.distanceTo(center) < 1.15) {
+              hitTarget = tg;
+              break;
+            }
+          }
+
+          if (hitTarget) {
+            hitTarget.hit = true;
+            hitTarget.age = Math.max(hitTarget.age, hitTarget.life - 0.35);
+            if (hitTarget.kind === 'decoy') {
+              tossState.score = Math.max(0, tossState.score - 50);
+              tossState.combo = 1;
+              SFX.hitBad();
+              spawnBurst(sb.mesh.position, 0xfacc15, 12);
+              spawnQuip(I18N[lang].quipsTossDecoy[0], sb.mesh.position, true);
+            } else {
+              const pts = hitTarget.pts * tossState.combo;
+              tossState.score += pts;
+              tossState.hits++;
+              tossState.combo = Math.min(8, tossState.combo + 1);
+              tossState.maxCombo = Math.max(tossState.maxCombo, tossState.combo);
+              SFX.splat();
+              spawnBurst(sb.mesh.position, 0xffffff, 16);
+              const q = I18N[lang].quipsTossHit[Math.floor(Math.random() * I18N[lang].quipsTossHit.length)];
+              spawnQuip(`${q} +${pts}`, sb.mesh.position, false);
+            }
+            snowballGroup.remove(sb.mesh);
+            tossState.snowballs.splice(i, 1);
+            continue;
+          }
+
+          if (p >= 1) {
+            spawnBurst(sb.mesh.position, 0xe2e8f0, 7);
+            snowballGroup.remove(sb.mesh);
+            tossState.snowballs.splice(i, 1);
+          }
+        }
+
+        if (tossState.timeLeft <= 0) {
+          tossState.timeLeft = 0;
+          tossState.active = false;
+          updateArcadeHud();
+          showEndModal('snowball');
+        } else {
+          updateArcadeHud();
+        }
+      }
+    } else if (currentMode === 'retro') {
+      const a = totalTime * 0.14;
+      camera.position.set(Math.sin(a) * 10.5, 5.2, Math.cos(a) * 10.5);
+      camera.lookAt(0, 1.8, 0);
+      if (retroTree.userData.star) retroTree.userData.star.rotation.y += dt * 1.4;
+
+      retroGiftBoxes.forEach((box, idx) => {
+        const orbit = box.userData.baseAngle + totalTime * 0.12;
+        box.position.x = Math.cos(orbit) * 4.6;
+        box.position.z = Math.sin(orbit) * 4.6;
+        box.position.y = Math.sin(totalTime * 2.1 + idx) * 0.12;
+        box.rotation.y = -orbit;
+
+        if (box.userData.openAnim > 0) {
+          box.userData.lid.position.y = 0.95 * 0.84 + Math.sin(totalTime * 6) * 0.08 + 0.55;
+          box.userData.lid.rotation.z = 0.42;
+        }
+      });
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  // Boot
+  setVisibleScene('hub');
+  applyI18n();
+  renderRetroTimer();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
